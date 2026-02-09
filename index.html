@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เกมการ์ดต่อสู้</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Kanit', sans-serif;
+    }
+    
+    .การ์ด {
+      perspective: 1000px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    
+    .การ์ด:hover {
+      transform: translateY(-10px) scale(1.05);
+    }
+    
+    .การ์ด-ภายใน {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    
+    .การ์ด.พลิก .การ์ด-ภายใน {
+      transform: rotateY(180deg);
+    }
+    
+    .การ์ด-หน้า, .การ์ด-หลัง {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    
+    .การ์ด-หลัง {
+      transform: rotateY(180deg);
+    }
+    
+    .การ์ดโจมตี {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 50%, #dc4444 100%);
+      border: 3px solid #b91c1c;
+    }
+    
+    .การ์ดป้องกัน {
+      background: linear-gradient(135deg, #4dabf7 0%, #339af0 50%, #228be6 100%);
+      border: 3px solid #1864ab;
+    }
+    
+    .การ์ด-หลัง-ลาย {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      border: 3px solid #e94560;
+    }
+    
+    .แถบพลังชีวิต {
+      transition: width 0.5s ease;
+    }
+    
+    .แฟลชความเสียหาย {
+      animation: แฟลชความเสียหาย 0.5s ease;
+    }
+    
+    @keyframes แฟลชความเสียหาย {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; background-color: #ef4444; }
+    }
+    
+    .แอนิเมชันต่อสู้ {
+      animation: เต้นต่อสู้ 0.8s ease;
+    }
+    
+    @keyframes เต้นต่อสู้ {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    
+    .ลอย {
+      animation: ลอย 3s ease-in-out infinite;
+    }
+    
+    @keyframes ลอย {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .เรืองแสง-โจมตี {
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+    }
+    
+    .เรืองแสง-ป้องกัน {
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.6);
+    }
+    
+    .อนุภาค {
+      position: absolute;
+      pointer-events: none;
+      animation: อนุภาคจาง 1s ease forwards;
+    }
+    
+    @keyframes อนุภาคจาง {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+    }
+    
+    .เลื่อนเข้า {
+      animation: เลื่อนเข้า 0.5s ease;
+    }
+    
+    @keyframes เลื่อนเข้า {
+      from { transform: translateX(-100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    .โมดัล-พื้นหลัง {
+      backdrop-filter: blur(8px);
+    }
+    
+    .การ์ด-อีโมจิ {
+      font-size: 2.5rem;
+      filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+    }
+    
+    .การ์ด-รูป {
+      width: 100%;
+      height: 60%;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    
+    .เด็ค-เลื่อน::-webkit-scrollbar {
+      height: 8px;
+    }
+    
+    .เด็ค-เลื่อน::-webkit-scrollbar-track {
+      background: #1a1a2e;
+      border-radius: 4px;
+    }
+    
+    .เด็ค-เลื่อน::-webkit-scrollbar-thumb {
+      background: #e94560;
+      border-radius: 4px;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+  <div id="แอป" class="min-h-full w-full"><!-- เมนูหลัก -->
+   <div id="เมนูหลัก" class="min-h-full flex flex-col items-center justify-center p-4">
+    <div class="text-center mb-8">
+     <h1 id="ชื่อเกม" class="text-4xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 mb-4 ลอย">⚔️ เกมการ์ดต่อสู้ ⚔️</h1>
+     <p class="text-gray-300 text-lg">เกมการ์ดต่อสู้สุดมันส์!</p>
+    </div>
+    <div class="flex flex-col gap-4 w-full max-w-xs"><button onclick="เริ่มเกม()" class="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white font-bold py-4 px-8 rounded-xl text-xl shadow-lg transform hover:scale-105 transition-all"> 🎮 เริ่มเกม </button> <button onclick="เปิดตัวจัดการเด็ค()" class="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-bold py-4 px-8 rounded-xl text-xl shadow-lg transform hover:scale-105 transition-all"> 📦 จัดการเด็ค </button> <button onclick="เปิดวิธีเล่น()" class="bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white font-bold py-4 px-8 rounded-xl text-xl shadow-lg transform hover:scale-105 transition-all"> 📖 วิธีเล่น </button>
+    </div>
+    <div class="mt-8 flex gap-4">
+     <div class="bg-red-500/20 border border-red-500 rounded-lg px-4 py-2 text-red-300">
+      ⚔️ การ์ดโจมตี
+     </div>
+     <div class="bg-blue-500/20 border border-blue-500 rounded-lg px-4 py-2 text-blue-300">
+      🛡️ การ์ดป้องกัน
+     </div>
+    </div>
+   </div><!-- หน้าจอเกม -->
+   <div id="หน้าจอเกม" class="hidden min-h-full flex flex-col p-2 md:p-4"><!-- พื้นที่บอท -->
+    <div class="bg-black/30 rounded-xl p-3 mb-2">
+     <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-2"><span class="text-2xl">🤖</span> <span id="แสดงชื่อบอท" class="text-white font-bold">บอท</span>
+      </div>
+      <div class="flex items-center gap-2"><span class="text-red-400">❤️</span> <span id="ข้อความพลังชีวิตบอท" class="text-white font-bold">100000</span>
+      </div>
+     </div>
+     <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
+      <div id="แถบพลังชีวิตบอท" class="แถบพลังชีวิต bg-gradient-to-r from-red-600 to-red-400 h-full rounded-full" style="width: 100%"></div>
+     </div><!-- การ์ดบอท -->
+     <div id="การ์ดบอท" class="flex justify-center gap-2 mt-3 flex-wrap"><!-- Bot cards will be rendered here -->
+     </div>
+    </div><!-- พื้นที่ต่อสู้ -->
+    <div id="พื้นที่ต่อสู้" class="flex-1 flex items-center justify-center gap-4 my-2">
+     <div id="การ์ดต่อสู้ผู้เล่น" class="w-24 h-36 md:w-32 md:h-44 rounded-xl border-4 border-dashed border-gray-600 flex items-center justify-center text-gray-500"><span class="text-sm">คุณ</span>
+     </div>
+     <div class="text-4xl font-bold text-yellow-400">
+      ⚡
+     </div>
+     <div id="การ์ดต่อสู้บอท" class="w-24 h-36 md:w-32 md:h-44 rounded-xl border-4 border-dashed border-gray-600 flex items-center justify-center text-gray-500"><span class="text-sm">บอท</span>
+     </div>
+    </div><!-- ตัวแสดงเทิร์นและการกระทำ -->
+    <div id="ตัวแสดงเทิร์น" class="text-center mb-2"><span class="bg-yellow-500 text-black font-bold px-4 py-2 rounded-full text-sm"> กำลังเริ่มเกม... </span>
+    </div><!-- ตัวเลือกป้องกัน -->
+    <div id="ตัวเลือกป้องกัน" class="hidden text-center mb-2">
+     <div class="bg-purple-900/50 border border-purple-500 rounded-xl p-3 inline-block">
+      <p class="text-purple-300 mb-2">เลือกการป้องกัน:</p>
+      <div class="flex gap-2 justify-center flex-wrap"><button onclick="ป้องกันด้วยพลังชีวิต()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg text-sm"> ❤️ รับด้วยพลังชีวิต </button> <button id="ปุ่มใช้การ์ดป้องกัน" onclick="แสดงการ์ดป้องกัน()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg text-sm"> 🛡️ ใช้การ์ดป้องกัน </button>
+      </div>
+     </div>
+    </div><!-- พื้นที่ผู้เล่น -->
+    <div class="bg-black/30 rounded-xl p-3">
+     <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-2"><span class="text-2xl">👤</span> <span id="แสดงชื่อผู้เล่น" class="text-white font-bold">ผู้เล่น</span>
+      </div>
+      <div class="flex items-center gap-2"><span class="text-red-400">❤️</span> <span id="ข้อความพลังชีวิตผู้เล่น" class="text-white font-bold">100000</span>
+      </div>
+     </div>
+     <div class="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
+      <div id="แถบพลังชีวิตผู้เล่น" class="แถบพลังชีวิต bg-gradient-to-r from-green-600 to-green-400 h-full rounded-full" style="width: 100%"></div>
+     </div><!-- การ์ดผู้เล่น -->
+     <div id="การ์ดผู้เล่น" class="flex justify-center gap-2 mt-3 flex-wrap"><!-- Player cards will be rendered here -->
+     </div>
+     <p id="คำแนะนำผู้เล่น" class="text-center text-gray-400 text-sm mt-2">เลือกการ์ดเพื่อโจมตี</p>
+    </div><!-- บันทึกเกม -->
+    <div id="บันทึกเกม" class="mt-2 bg-black/50 rounded-lg p-2 max-h-20 overflow-y-auto">
+     <p class="text-gray-400 text-xs text-center">บันทึกการต่อสู้จะแสดงที่นี่</p>
+    </div><button onclick="กลับไปเมนู()" class="mt-2 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg text-sm"> 🏠 กลับเมนูหลัก </button>
+   </div><!-- โมดัลตัวจัดการเด็ค -->
+   <div id="โมดัลตัวจัดการเด็ค" class="hidden fixed inset-0 bg-black/80 โมดัล-พื้นหลัง z-50 overflow-auto">
+    <div class="min-h-full flex items-start justify-center p-4 py-8">
+     <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 md:p-6 w-full max-w-4xl border border-purple-500/30">
+      <div class="flex justify-between items-center mb-4">
+       <h2 class="text-2xl font-bold text-white">📦 จัดการเด็ค</h2><button onclick="ปิดตัวจัดการเด็ค()" class="text-gray-400 hover:text-white text-2xl">×</button>
+      </div>
+      <div class="mb-4">
+       <p class="text-gray-300 mb-2">เลือกการ์ด 20 ใบ สำหรับเด็คของคุณ (เลือกแล้ว: <span id="จำนวนเด็ค">0</span>/20)</p>
+       <div class="flex gap-2 text-sm"><span class="text-red-400">โจมตี: <span id="จำนวนโจมตี">0</span></span> <span class="text-blue-400">ป้องกัน: <span id="จำนวนป้องกัน">0</span></span>
+       </div>
+      </div><!-- การ์ดทั้งหมด -->
+      <div class="mb-4">
+       <h3 class="text-lg font-bold text-yellow-400 mb-2">🃏 การ์ดทั้งหมด</h3>
+       <div id="กล่องการ์ดทั้งหมด" class="flex gap-2 overflow-x-auto pb-2 เด็ค-เลื่อน"><!-- All cards will be rendered here -->
+       </div>
+      </div><!-- เด็คที่เลือก -->
+      <div class="bg-black/30 rounded-xl p-4">
+       <h3 class="text-lg font-bold text-green-400 mb-2">✅ เด็คของคุณ</h3>
+       <div id="กล่องเด็คที่เลือก" class="flex gap-2 overflow-x-auto pb-2 เด็ค-เลื่อน min-h-32"><!-- Selected cards will be rendered here -->
+       </div>
+      </div>
+      <div class="flex gap-2 mt-4 justify-end"><button onclick="รีเซ็ตเด็ค()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg"> 🔄 รีเซ็ต </button> <button onclick="บันทึกเด็ค()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg"> 💾 บันทึก </button>
+      </div>
+     </div>
+    </div>
+   </div><!-- โมดัลวิธีเล่น -->
+   <div id="โมดัลวิธีเล่น" class="hidden fixed inset-0 bg-black/80 โมดัล-พื้นหลัง z-50 overflow-auto">
+    <div class="min-h-full flex items-start justify-center p-4 py-8">
+     <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 md:p-6 w-full max-w-2xl border border-green-500/30">
+      <div class="flex justify-between items-center mb-4">
+       <h2 class="text-2xl font-bold text-white">📖 วิธีเล่น</h2><button onclick="ปิดวิธีเล่น()" class="text-gray-400 hover:text-white text-2xl">×</button>
+      </div>
+      <div class="space-y-4 text-gray-300">
+       <div class="bg-black/30 rounded-lg p-3">
+        <h3 class="text-yellow-400 font-bold mb-2">🎯 เป้าหมาย</h3>
+        <p>ทำให้พลังชีวิตของบอทลดลงเหลือ 0 ก่อนที่พลังชีวิตของคุณจะหมด!</p>
+       </div>
+       <div class="bg-black/30 rounded-lg p-3">
+        <h3 class="text-red-400 font-bold mb-2">⚔️ การ์ดโจมตี</h3>
+        <p>ใช้สร้างความเสียหายให้ฝ่ายตรงข้าม ค่าพลังยิ่งสูง ความเสียหายยิ่งมาก</p>
+       </div>
+       <div class="bg-black/30 rounded-lg p-3">
+        <h3 class="text-blue-400 font-bold mb-2">🛡️ การ์ดป้องกัน</h3>
+        <p>ใช้ลดความเสียหายจากการโจมตี หากค่าป้องกันน้อยกว่าพลังโจมตี จะโดนส่วนต่าง</p>
+       </div>
+       <div class="bg-black/30 rounded-lg p-3">
+        <h3 class="text-purple-400 font-bold mb-2">🎮 การเล่น</h3>
+        <ol class="list-decimal list-inside space-y-1 text-sm">
+         <li>ทั้งสองฝ่ายจั่วการ์ด 5 ใบจากเด็ค</li>
+         <li>สุ่มว่าใครเริ่มโจมตีก่อน</li>
+         <li>ฝ่ายโจมตีเลือกการ์ดโจมตี</li>
+         <li>ฝ่ายรับเลือกรับด้วยพลังชีวิต หรือใช้การ์ดป้องกัน</li>
+         <li>เมื่อใช้การ์ด จะสุ่มการ์ดใหม่มาแทนที่ทันที</li>
+         <li>สลับกันจนกว่าฝ่ายใดพลังชีวิตหมด</li>
+        </ol>
+       </div>
+       <div class="bg-black/30 rounded-lg p-3">
+        <h3 class="text-green-400 font-bold mb-2">💡 เคล็ดลับ</h3>
+        <ul class="list-disc list-inside space-y-1 text-sm">
+         <li>จัดเด็คให้สมดุลระหว่างโจมตีและป้องกัน</li>
+         <li>เก็บการ์ดป้องกันสูงไว้รับการโจมตีแรงๆ</li>
+         <li>บางทีรับด้วยพลังชีวิตอาจดีกว่าเสียการ์ดป้องกัน</li>
+        </ul>
+       </div>
+      </div>
+      <div class="mt-4 bg-purple-900/30 border border-purple-500 rounded-lg p-3">
+       <h3 class="text-purple-400 font-bold mb-2">🖼️ เพิ่มรูปภาพให้การ์ด</h3>
+       <p class="text-sm mb-2">สร้างโฟลเดอร์ <code class="bg-gray-800 px-1 rounded">images</code> และแก้ไข:</p>
+       <div class="bg-gray-900 rounded p-2 text-xs font-mono">
+        <p class="text-yellow-300">รูป: "./images/การ์ดของฉัน.png"</p>
+       </div>
+       <p class="text-xs text-gray-400 mt-1">* หรือใช้ URL/Base64 ก็ได้</p>
+      </div><button onclick="ปิดวิธีเล่น()" class="mt-4 w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg"> เข้าใจแล้ว! 👍 </button>
+     </div>
+    </div>
+   </div><!-- โมดัลผลลัพธ์ -->
+   <div id="โมดัลผลลัพธ์" class="hidden fixed inset-0 bg-black/80 โมดัล-พื้นหลัง z-50 flex items-center justify-center p-4">
+    <div id="เนื้อหาผลลัพธ์" class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 md:p-8 text-center border-4 max-w-md w-full">
+     <div id="อีโมจิผลลัพธ์" class="text-6xl md:text-8xl mb-4">
+      🏆
+     </div>
+     <h2 id="ชื่อผลลัพธ์" class="text-3xl md:text-4xl font-bold text-white mb-2">ชนะ!</h2>
+     <p id="ข้อความผลลัพธ์" class="text-gray-300 mb-6">ยอดเยี่ยม! คุณเอาชนะบอทได้!</p>
+     <div class="flex gap-2 justify-center flex-wrap"><button onclick="เล่นอีกครั้ง()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg"> 🔄 เล่นอีกครั้ง </button> <button onclick="กลับเมนูจากผลลัพธ์()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg"> 🏠 เมนูหลัก </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ==================== ฐานข้อมูลการ์ด ====================
+    // คุณสามารถเพิ่ม/แก้ไขการ์ดได้ที่นี่!
+    // ประเภท: "โจมตี" = การ์ดโจมตี, "ป้องกัน" = การ์ดป้องกัน
+    // พลัง: ค่าพลังโจมตี/ป้องกัน
+    // อีโมจิ: อีโมจิที่แสดงบนการ์ด
+    // ชื่อ: ชื่อการ์ด
+    // รูป: ลิงก์รูปภาพหรือ path จากโฟลเดอร์ (ถ้าไม่ใส่จะใช้อีโมจิ)
+    
+    const การ์ดทั้งหมด = [
+      // การ์ดโจมตี
+      { ไอดี: 1, ชื่อ: "agbyss fan.png", ประเภท: "โจมตี", พลัง: 5000, อีโมจิ: "🗡️🔥", รูป: "agbyss fan" },
+      { ไอดี: 2, ชื่อ: "aegis of eternity.png", ประเภท: "โจมตี", พลัง: 6000, อีโมจิ: "⚡", รูป: "cat.jpg" },
+      { ไอดี: 3, ชื่อ: "arcane fortress.png", ประเภท: "โจมตี", พลัง: 8000, อีโมจิ: "☄️", รูป: "chibi.jpg" },
+      { ไอดี: 4, ชื่อ: "ระเบิดเพลิง", ประเภท: "โจมตี", พลัง: 7000, อีโมจิ: "💥", รูป: "dog.jpg" },
+      { ไอดี: 5, ชื่อ: "คลื่นพลัง", ประเภท: "โจมตี", พลัง: 4000, อีโมจิ: "🌊", รูป: "dog.jpg" },
+      { ไอดี: 6, ชื่อ: "หมัดเหล็ก", ประเภท: "โจมตี", พลัง: 3500, อีโมจิ: "👊", รูป: "กบ.jpg" },
+      { ไอดี: 7, ชื่อ: "ลูกศรพิษ", ประเภท: "โจมตี", พลัง: 4500, อีโมจิ: "🏹", รูป: "มะเขือ.jpg" },
+      { ไอดี: 8, ชื่อ: "พายุทราย", ประเภท: "โจมตี", พลัง: 5500, อีโมจิ: "🌪️", รูป: "เห็ด.jpg" },
+      { ไอดี: 9, ชื่อ: "แสงสว่าง", ประเภท: "โจมตี", พลัง: 6500, อีโมจิ: "✨", รูป: "" },
+      { ไอดี: 10, ชื่อ: "หมัดมังกร", ประเภท: "โจมตี", พลัง: 9000, อีโมจิ: "🐉", รูป: "" },
+      { ไอดี: 11, ชื่อ: "เขี้ยวหมาป่า", ประเภท: "โจมตี", พลัง: 3000, อีโมจิ: "🐺", รูป: "" },
+      { ไอดี: 12, ชื่อ: "พลังจิต", ประเภท: "โจมตี", พลัง: 5000, อีโมจิ: "🔮", รูป: "" },
+      
+      // การ์ดป้องกัน
+      { ไอดี: 13, ชื่อ: "โล่เหล็ก", ประเภท: "ป้องกัน", พลัง: 4000, อีโมจิ: "🛡️", รูป: "" },
+      { ไอดี: 14, ชื่อ: "กำแพงหิน", ประเภท: "ป้องกัน", พลัง: 5000, อีโมจิ: "🧱", รูป: "" },
+      { ไอดี: 15, ชื่อ: "ฟองอากาศ", ประเภท: "ป้องกัน", พลัง: 3000, อีโมจิ: "🫧", รูป: "" },
+      { ไอดี: 16, ชื่อ: "เกราะวิญญาณ", ประเภท: "ป้องกัน", พลัง: 6000, อีโมจิ: "👻", รูป: "" },
+      { ไอดี: 17, ชื่อ: "ม่านเวทย์", ประเภท: "ป้องกัน", พลัง: 4500, อีโมจิ: "🌀", รูป: "" },
+      { ไอดี: 18, ชื่อ: "กำแพงน้ำแข็ง", ประเภท: "ป้องกัน", พลัง: 5500, อีโมจิ: "🧊", รูป: "" },
+      { ไอดี: 19, ชื่อ: "โดมพลัง", ประเภท: "ป้องกัน", พลัง: 7000, อีโมจิ: "🔵", รูป: "" },
+      { ไอดี: 20, ชื่อ: "เสื้อเกราะ", ประเภท: "ป้องกัน", พลัง: 3500, อีโมจิ: "🥋", รูป: "" },
+      { ไอดี: 21, ชื่อ: "พลังรักษา", ประเภท: "ป้องกัน", พลัง: 4000, อีโมจิ: "💚", รูป: "" },
+      { ไอดี: 22, ชื่อ: "กระจกสะท้อน", ประเภท: "ป้องกัน", พลัง: 5000, อีโมจิ: "🪞", รูป: "" },
+      { ไอดี: 23, ชื่อ: "หมอกบัง", ประเภท: "ป้องกัน", พลัง: 2500, อีโมจิ: "🌫️", รูป: "" },
+      { ไอดี: 24, ชื่อ: "แสงป้องกัน", ประเภท: "ป้องกัน", พลัง: 6500, อีโมจิ: "💫", รูป: "" },
+    ];
+    
+    // ==================== ตั้งค่าเกม ====================
+    // ตั้งค่าเกมได้ที่นี่!
+    
+    const ตั้งค่าเกม = {
+      พลังชีวิตเริ่มต้น: 20000,      // พลังชีวิตเริ่มต้น
+      จำนวนการ์ดในมือ: 5,             // จำนวนการ์ดในมือ
+      ขนาดเด็ค: 20,                   // ขนาดเด็ค
+    };
+    
+    // ==================== สถานะเกม ====================
+    
+    let สถานะเกม = {
+      พลังชีวิตผู้เล่น: ตั้งค่าเกม.พลังชีวิตเริ่มต้น,
+      พลังชีวิตบอท: ตั้งค่าเกม.พลังชีวิตเริ่มต้น,
+      เด็คผู้เล่น: [],
+      เด็คบอท: [],
+      มือผู้เล่น: [],
+      มือบอท: [],
+      เทิร์นผู้เล่น: true,
+      กำลังโจมตี: true,
+      การ์ดโจมตีปัจจุบัน: null,
+      เด็คที่เลือก: [],
+      เกมเริ่มแล้ว: false,
+      รอการป้องกัน: false,
+    };
+    
+    // การตั้งค่าสำหรับ Element SDK
+    const การตั้งค่าเริ่มต้น = {
+      ชื่อเกม: "เกมการ์ดต่อสู้",
+      ชื่อผู้เล่น: "ผู้เล่น",
+      ชื่อบอท: "บอท",
+      สีพื้นหลัง: "#1e1b4b",
+      สีข้อความ: "#ffffff",
+      สีเน้น: "#e94560",
+      สีรอง: "#4c1d95",
+      สีปุ่ม: "#ef4444"
+    };
+    
+    let การตั้งค่า = { ...การตั้งค่าเริ่มต้น };
+    
+    // เริ่มต้น Element SDK
+    async function เริ่มต้นElementSdk() {
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig: การตั้งค่าเริ่มต้น,
+          onConfigChange: async (การตั้งค่าใหม่) => {
+            การตั้งค่า = { ...การตั้งค่าเริ่มต้น, ...การตั้งค่าใหม่ };
+            อัปเดตUI();
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.สีพื้นหลัง || การตั้งค่าเริ่มต้น.สีพื้นหลัง,
+                set: (v) => { cfg.สีพื้นหลัง = v; window.elementSdk.setConfig({ สีพื้นหลัง: v }); }
+              },
+              {
+                get: () => cfg.สีรอง || การตั้งค่าเริ่มต้น.สีรอง,
+                set: (v) => { cfg.สีรอง = v; window.elementSdk.setConfig({ สีรอง: v }); }
+              },
+              {
+                get: () => cfg.สีข้อความ || การตั้งค่าเริ่มต้น.สีข้อความ,
+                set: (v) => { cfg.สีข้อความ = v; window.elementSdk.setConfig({ สีข้อความ: v }); }
+              },
+              {
+                get: () => cfg.สีเน้น || การตั้งค่าเริ่มต้น.สีเน้น,
+                set: (v) => { cfg.สีเน้น = v; window.elementSdk.setConfig({ สีเน้น: v }); }
+              },
+              {
+                get: () => cfg.สีปุ่ม || การตั้งค่าเริ่มต้น.สีปุ่ม,
+                set: (v) => { cfg.สีปุ่ม = v; window.elementSdk.setConfig({ สีปุ่ม: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ["ชื่อเกม", cfg.ชื่อเกม || การตั้งค่าเริ่มต้น.ชื่อเกม],
+            ["ชื่อผู้เล่น", cfg.ชื่อผู้เล่น || การตั้งค่าเริ่มต้น.ชื่อผู้เล่น],
+            ["ชื่อบอท", cfg.ชื่อบอท || การตั้งค่าเริ่มต้น.ชื่อบอท]
+          ])
+        });
+        การตั้งค่า = { ...การตั้งค่าเริ่มต้น, ...window.elementSdk.config };
+      }
+      อัปเดตUI();
+      โหลดเด็คที่บันทึกไว้();
+    }
+    
+    function อัปเดตUI() {
+      const ชื่อ = การตั้งค่า.ชื่อเกม || การตั้งค่าเริ่มต้น.ชื่อเกม;
+      const ชื่อผู้เล่น = การตั้งค่า.ชื่อผู้เล่น || การตั้งค่าเริ่มต้น.ชื่อผู้เล่น;
+      const ชื่อบอท = การตั้งค่า.ชื่อบอท || การตั้งค่าเริ่มต้น.ชื่อบอท;
+      const สีพื้นหลัง = การตั้งค่า.สีพื้นหลัง || การตั้งค่าเริ่มต้น.สีพื้นหลัง;
+      const สีรอง = การตั้งค่า.สีรอง || การตั้งค่าเริ่มต้น.สีรอง;
+      const สีข้อความ = การตั้งค่า.สีข้อความ || การตั้งค่าเริ่มต้น.สีข้อความ;
+      
+      document.getElementById('ชื่อเกม').textContent = `⚔️ ${ชื่อ} ⚔️`;
+      document.getElementById('แสดงชื่อผู้เล่น').textContent = ชื่อผู้เล่น;
+      document.getElementById('แสดงชื่อบอท').textContent = ชื่อบอท;
+      
+      document.body.style.background = `linear-gradient(135deg, ${สีพื้นหลัง} 0%, ${สีรอง} 50%, ${สีพื้นหลัง} 100%)`;
+      document.body.style.color = สีข้อความ;
+    }
+    
+    // ==================== การจัดการเด็ค ====================
+    
+    function โหลดเด็คที่บันทึกไว้() {
+      const บันทึก = localStorage.getItem('เด็คผู้เล่น');
+      if (บันทึก) {
+        สถานะเกม.เด็คที่เลือก = JSON.parse(บันทึก);
+      } else {
+        // เด็คเริ่มต้น - การ์ด 20 ใบแรก
+        สถานะเกม.เด็คที่เลือก = การ์ดทั้งหมด.slice(0, 20).map(c => c.ไอดี);
+      }
+    }
+    
+    function เปิดตัวจัดการเด็ค() {
+      document.getElementById('โมดัลตัวจัดการเด็ค').classList.remove('hidden');
+      แสดงตัวจัดการเด็ค();
+    }
+    
+    function ปิดตัวจัดการเด็ค() {
+      document.getElementById('โมดัลตัวจัดการเด็ค').classList.add('hidden');
+    }
+    
+    function แสดงตัวจัดการเด็ค() {
+      const กล่องการ์ดทั้งหมด = document.getElementById('กล่องการ์ดทั้งหมด');
+      const กล่องเด็คที่เลือก = document.getElementById('กล่องเด็คที่เลือก');
+      
+      // แสดงการ์ดทั้งหมด
+      กล่องการ์ดทั้งหมด.innerHTML = การ์ดทั้งหมด.map(การ์ด => {
+        const ถูกเลือก = สถานะเกม.เด็คที่เลือก.includes(การ์ด.ไอดี);
+        const คลาสการ์ด = การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี' : 'การ์ดป้องกัน';
+        const เนื้อหาภาพ = การ์ด.รูป ? 
+          `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+           <span class="การ์ด-อีโมจิ text-2xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+          `<span class="การ์ด-อีโมจิ text-2xl">${การ์ด.อีโมจิ}</span>`;
+        
+        return `
+          <div class="การ์ด flex-shrink-0 w-20 h-28 ${ถูกเลือก ? 'opacity-50' : ''}" 
+               onclick="สลับการ์ดในเด็ค(${การ์ด.ไอดี})">
+            <div class="การ์ด-ภายใน">
+              <div class="การ์ด-หน้า ${คลาสการ์ด} flex flex-col items-center justify-center p-1">
+                ${เนื้อหาภาพ}
+                <span class="text-white text-xs font-bold mt-1 text-center leading-tight">${การ์ด.ชื่อ}</span>
+                <span class="text-yellow-300 text-xs font-bold">${การ์ด.พลัง}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      // แสดงเด็คที่เลือก
+      const การ์ดที่เลือก = สถานะเกม.เด็คที่เลือก.map(id => การ์ดทั้งหมด.find(c => c.ไอดี === id)).filter(Boolean);
+      กล่องเด็คที่เลือก.innerHTML = การ์ดที่เลือก.length > 0 ? การ์ดที่เลือก.map(การ์ด => {
+        const คลาสการ์ด = การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี' : 'การ์ดป้องกัน';
+        const เนื้อหาภาพ = การ์ด.รูป ? 
+          `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+           <span class="การ์ด-อีโมจิ text-2xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+          `<span class="การ์ด-อีโมจิ text-2xl">${การ์ด.อีโมจิ}</span>`;
+        
+        return `
+          <div class="การ์ด flex-shrink-0 w-20 h-28" onclick="ลบออกจากเด็ค(${การ์ด.ไอดี})">
+            <div class="การ์ด-ภายใน">
+              <div class="การ์ด-หน้า ${คลาสการ์ด} flex flex-col items-center justify-center p-1">
+                ${เนื้อหาภาพ}
+                <span class="text-white text-xs font-bold mt-1 text-center leading-tight">${การ์ด.ชื่อ}</span>
+                <span class="text-yellow-300 text-xs font-bold">${การ์ด.พลัง}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="text-gray-500 text-sm w-full text-center">คลิกการ์ดเพื่อเพิ่มในเด็ค</p>';
+      
+      อัปเดตจำนวนเด็ค();
+    }
+    
+    function สลับการ์ดในเด็ค(ไอดีการ์ด) {
+      if (สถานะเกม.เด็คที่เลือก.includes(ไอดีการ์ด)) {
+        สถานะเกม.เด็คที่เลือก = สถานะเกม.เด็คที่เลือก.filter(id => id !== ไอดีการ์ด);
+      } else if (สถานะเกม.เด็คที่เลือก.length < ตั้งค่าเกม.ขนาดเด็ค) {
+        สถานะเกม.เด็คที่เลือก.push(ไอดีการ์ด);
+      }
+      แสดงตัวจัดการเด็ค();
+    }
+    
+    function ลบออกจากเด็ค(ไอดีการ์ด) {
+      สถานะเกม.เด็คที่เลือก = สถานะเกม.เด็คที่เลือก.filter(id => id !== ไอดีการ์ด);
+      แสดงตัวจัดการเด็ค();
+    }
+    
+    function อัปเดตจำนวนเด็ค() {
+      const การ์ดที่เลือก = สถานะเกม.เด็คที่เลือก.map(id => การ์ดทั้งหมด.find(c => c.ไอดี === id)).filter(Boolean);
+      const จำนวนโจมตี = การ์ดที่เลือก.filter(c => c.ประเภท === 'โจมตี').length;
+      const จำนวนป้องกัน = การ์ดที่เลือก.filter(c => c.ประเภท === 'ป้องกัน').length;
+      
+      document.getElementById('จำนวนเด็ค').textContent = สถานะเกม.เด็คที่เลือก.length;
+      document.getElementById('จำนวนโจมตี').textContent = จำนวนโจมตี;
+      document.getElementById('จำนวนป้องกัน').textContent = จำนวนป้องกัน;
+    }
+    
+    function รีเซ็ตเด็ค() {
+      สถานะเกม.เด็คที่เลือก = [];
+      แสดงตัวจัดการเด็ค();
+    }
+    
+    function บันทึกเด็ค() {
+      if (สถานะเกม.เด็คที่เลือก.length !== ตั้งค่าเกม.ขนาดเด็ค) {
+        แสดงโทสต์(`กรุณาเลือกการ์ด ${ตั้งค่าเกม.ขนาดเด็ค} ใบ!`, 'ผิดพลาด');
+        return;
+      }
+      localStorage.setItem('เด็คผู้เล่น', JSON.stringify(สถานะเกม.เด็คที่เลือก));
+      แสดงโทสต์('บันทึกเด็คสำเร็จ!', 'สำเร็จ');
+      ปิดตัวจัดการเด็ค();
+    }
+    
+    // ==================== ตรรกะเกม ====================
+    
+    function เริ่มเกม() {
+      โหลดเด็คที่บันทึกไว้();
+      
+      if (สถานะเกม.เด็คที่เลือก.length !== ตั้งค่าเกม.ขนาดเด็ค) {
+        แสดงโทสต์(`กรุณาจัดเด็คให้ครบ ${ตั้งค่าเกม.ขนาดเด็ค} ใบก่อน!`, 'ผิดพลาด');
+        เปิดตัวจัดการเด็ค();
+        return;
+      }
+      
+      // รีเซ็ตสถานะเกม
+      สถานะเกม.พลังชีวิตผู้เล่น = ตั้งค่าเกม.พลังชีวิตเริ่มต้น;
+      สถานะเกม.พลังชีวิตบอท = ตั้งค่าเกม.พลังชีวิตเริ่มต้น;
+      สถานะเกม.การ์ดโจมตีปัจจุบัน = null;
+      สถานะเกม.รอการป้องกัน = false;
+      สถานะเกม.เกมเริ่มแล้ว = true;
+      
+      // สร้างเด็ค
+      สถานะเกม.เด็คผู้เล่น = [...สถานะเกม.เด็คที่เลือก].map(id => ({...การ์ดทั้งหมด.find(c => c.ไอดี === id)}));
+      สถานะเกม.เด็คบอท = [...สถานะเกม.เด็คที่เลือก].map(id => ({...การ์ดทั้งหมด.find(c => c.ไอดี === id)}));
+      
+      // สับเด็ค
+      สับอาร์เรย์(สถานะเกม.เด็คผู้เล่น);
+      สับอาร์เรย์(สถานะเกม.เด็คบอท);
+      
+      // จั่วการ์ดเริ่มต้น
+      สถานะเกม.มือผู้เล่น = สถานะเกม.เด็คผู้เล่น.splice(0, ตั้งค่าเกม.จำนวนการ์ดในมือ);
+      สถานะเกม.มือบอท = สถานะเกม.เด็คบอท.splice(0, ตั้งค่าเกม.จำนวนการ์ดในมือ);
+      
+      // สุ่มว่าใครเล่นก่อน
+      สถานะเกม.เทิร์นผู้เล่น = Math.random() < 0.5;
+      สถานะเกม.กำลังโจมตี = true;
+      
+      // แสดงหน้าจอเกม
+      document.getElementById('เมนูหลัก').classList.add('hidden');
+      document.getElementById('หน้าจอเกม').classList.remove('hidden');
+      
+      อัปเดตUIเกม();
+      ล้างพื้นที่ต่อสู้();
+      
+      const ผู้เริ่ม = สถานะเกม.เทิร์นผู้เล่น ? (การตั้งค่า.ชื่อผู้เล่น || 'คุณ') : (การตั้งค่า.ชื่อบอท || 'บอท');
+      เพิ่มบันทึก(`🎮 เกมเริ่ม! ${ผู้เริ่ม} เริ่มโจมตีก่อน`);
+      
+      if (!สถานะเกม.เทิร์นผู้เล่น) {
+        setTimeout(() => เทิร์นบอท(), 1500);
+      }
+    }
+    
+    function สับอาร์เรย์(อาร์เรย์) {
+      for (let i = อาร์เรย์.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [อาร์เรย์[i], อาร์เรย์[j]] = [อาร์เรย์[j], อาร์เรย์[i]];
+      }
+    }
+    
+    function อัปเดตUIเกม() {
+      อัปเดตการแสดงพลังชีวิต();
+      แสดงการ์ดผู้เล่น();
+      แสดงการ์ดบอท();
+      อัปเดตตัวแสดงเทิร์น();
+    }
+    
+    function อัปเดตการแสดงพลังชีวิต() {
+      const เปอร์เซ็นต์พลังชีวิตผู้เล่น = (สถานะเกม.พลังชีวิตผู้เล่น / ตั้งค่าเกม.พลังชีวิตเริ่มต้น) * 100;
+      const เปอร์เซ็นต์พลังชีวิตบอท = (สถานะเกม.พลังชีวิตบอท / ตั้งค่าเกม.พลังชีวิตเริ่มต้น) * 100;
+      
+      document.getElementById('ข้อความพลังชีวิตผู้เล่น').textContent = สถานะเกม.พลังชีวิตผู้เล่น.toLocaleString();
+      document.getElementById('ข้อความพลังชีวิตบอท').textContent = สถานะเกม.พลังชีวิตบอท.toLocaleString();
+      document.getElementById('แถบพลังชีวิตผู้เล่น').style.width = `${Math.max(0, เปอร์เซ็นต์พลังชีวิตผู้เล่น)}%`;
+      document.getElementById('แถบพลังชีวิตบอท').style.width = `${Math.max(0, เปอร์เซ็นต์พลังชีวิตบอท)}%`;
+    }
+    
+    function แสดงการ์ดผู้เล่น() {
+      const กล่อง = document.getElementById('การ์ดผู้เล่น');
+      กล่อง.innerHTML = สถานะเกม.มือผู้เล่น.map((การ์ด, ดัชนี) => {
+        const คลาสการ์ด = การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี เรืองแสง-โจมตี' : 'การ์ดป้องกัน เรืองแสง-ป้องกัน';
+        const เล่นได้ = ผู้เล่นเล่นการ์ดได้(การ์ด);
+        const คลาสความโปร่งใส = เล่นได้ ? '' : 'opacity-50 cursor-not-allowed';
+        const เนื้อหาภาพ = การ์ด.รูป ? 
+          `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+           <span class="text-lg md:text-2xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+          `<span class="text-lg md:text-2xl">${การ์ด.อีโมจิ}</span>`;
+        
+        return `
+          <div class="การ์ด w-16 h-24 md:w-20 md:h-28 ${คลาสความโปร่งใส}" 
+               onclick="ผู้เล่นเลือกการ์ด(${ดัชนี})"
+               title="${การ์ด.ชื่อ} - ${การ์ด.ประเภท === 'โจมตี' ? 'โจมตี' : 'ป้องกัน'} ${การ์ด.พลัง}">
+            <div class="การ์ด-ภายใน">
+              <div class="การ์ด-หน้า ${คลาสการ์ด} flex flex-col items-center justify-center p-1">
+                ${เนื้อหาภาพ}
+                <span class="text-white text-xs font-bold mt-1 text-center leading-tight truncate w-full">${การ์ด.ชื่อ}</span>
+                <span class="text-yellow-300 text-xs font-bold">${การ์ด.พลัง}</span>
+                <span class="text-xs ${การ์ด.ประเภท === 'โจมตี' ? 'text-red-200' : 'text-blue-200'}">
+                  ${การ์ด.ประเภท === 'โจมตี' ? '⚔️' : '🛡️'}
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    function แสดงการ์ดบอท() {
+      const กล่อง = document.getElementById('การ์ดบอท');
+      กล่อง.innerHTML = สถานะเกม.มือบอท.map((การ์ด, ดัชนี) => {
+        const เนื้อหาภาพหลัง = การ์ด.รูป ? 
+          `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+           <span class="text-lg md:text-2xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+          `<span class="text-lg md:text-2xl">${การ์ด.อีโมจิ}</span>`;
+        
+        return `
+        <div class="การ์ด w-16 h-24 md:w-20 md:h-28" id="การ์ดบอท${ดัชนี}">
+          <div class="การ์ด-ภายใน">
+            <div class="การ์ด-หน้า การ์ด-หลัง-ลาย flex flex-col items-center justify-center">
+              <span class="text-3xl">🎴</span>
+              <span class="text-gray-400 text-xs">???</span>
+            </div>
+            <div class="การ์ด-หลัง ${การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี' : 'การ์ดป้องกัน'} flex flex-col items-center justify-center p-1">
+              ${เนื้อหาภาพหลัง}
+              <span class="text-white text-xs font-bold mt-1 text-center leading-tight truncate w-full">${การ์ด.ชื่อ}</span>
+              <span class="text-yellow-300 text-xs font-bold">${การ์ด.พลัง}</span>
+            </div>
+          </div>
+        </div>
+      `}).join('');
+    }
+    
+    function ผู้เล่นเล่นการ์ดได้(การ์ด) {
+      if (!สถานะเกม.เกมเริ่มแล้ว) return false;
+      
+      if (สถานะเกม.รอการป้องกัน) {
+        return false;
+      }
+      
+      if (สถานะเกม.เทิร์นผู้เล่น && สถานะเกม.กำลังโจมตี) {
+        return การ์ด.ประเภท === 'โจมตี';
+      }
+      
+      return false;
+    }
+    
+    function อัปเดตตัวแสดงเทิร์น() {
+      const ตัวแสดง = document.getElementById('ตัวแสดงเทิร์น');
+      const คำแนะนำ = document.getElementById('คำแนะนำผู้เล่น');
+      const ตัวเลือกป้องกัน = document.getElementById('ตัวเลือกป้องกัน');
+      
+      if (สถานะเกม.รอการป้องกัน) {
+        ตัวแสดง.innerHTML = `<span class="bg-purple-500 text-white font-bold px-4 py-2 rounded-full text-sm">🛡️ เลือกการป้องกัน!</span>`;
+        คำแนะนำ.textContent = 'เลือกรับด้วยพลังชีวิตหรือใช้การ์ดป้องกัน';
+        ตัวเลือกป้องกัน.classList.remove('hidden');
+        
+        const มีการ์ดป้องกัน = สถานะเกม.มือผู้เล่น.some(c => c.ประเภท === 'ป้องกัน');
+        document.getElementById('ปุ่มใช้การ์ดป้องกัน').disabled = !มีการ์ดป้องกัน;
+        document.getElementById('ปุ่มใช้การ์ดป้องกัน').classList.toggle('opacity-50', !มีการ์ดป้องกัน);
+      } else if (สถานะเกม.เทิร์นผู้เล่น) {
+        if (สถานะเกม.กำลังโจมตี) {
+          ตัวแสดง.innerHTML = `<span class="bg-red-500 text-white font-bold px-4 py-2 rounded-full text-sm">⚔️ ตาคุณโจมตี!</span>`;
+          คำแนะนำ.textContent = 'เลือกการ์ดโจมตีเพื่อโจมตีบอท';
+        } else {
+          ตัวแสดง.innerHTML = `<span class="bg-blue-500 text-white font-bold px-4 py-2 rounded-full text-sm">🛡️ ตาคุณป้องกัน!</span>`;
+          คำแนะนำ.textContent = 'เลือกการ์ดป้องกันหรือรับด้วยพลังชีวิต';
+        }
+        ตัวเลือกป้องกัน.classList.add('hidden');
+      } else {
+        ตัวแสดง.innerHTML = `<span class="bg-yellow-500 text-black font-bold px-4 py-2 rounded-full text-sm">🤖 ตาบอท...</span>`;
+        คำแนะนำ.textContent = 'รอบอทเล่น...';
+        ตัวเลือกป้องกัน.classList.add('hidden');
+      }
+    }
+    
+    function ผู้เล่นเลือกการ์ด(ดัชนี) {
+      const การ์ด = สถานะเกม.มือผู้เล่น[ดัชนี];
+      
+      if (สถานะเกม.รอการป้องกัน) {
+        return;
+      }
+      
+      if (!ผู้เล่นเล่นการ์ดได้(การ์ด)) {
+        if (การ์ด.ประเภท === 'ป้องกัน' && สถานะเกม.เทิร์นผู้เล่น && สถานะเกม.กำลังโจมตี) {
+          แสดงโทสต์('ตอนนี้ต้องใช้การ์ดโจมตี!', 'ข้อมูล');
+        }
+        return;
+      }
+      
+      แอนิเมชันเล่นการ์ด('ผู้เล่น', การ์ด, ดัชนี);
+      
+      setTimeout(() => {
+        สถานะเกม.การ์ดโจมตีปัจจุบัน = การ์ด;
+        สถานะเกม.มือผู้เล่น.splice(ดัชนี, 1);
+        จั่วการ์ด('ผู้เล่น');
+        
+        เพิ่มบันทึก(`⚔️ คุณใช้ ${การ์ด.ชื่อ} โจมตี! (${การ์ด.พลัง})`);
+        
+        สถานะเกม.เทิร์นผู้เล่น = false;
+        สถานะเกม.กำลังโจมตี = false;
+        อัปเดตUIเกม();
+        
+        setTimeout(() => บอทป้องกัน(), 1000);
+      }, 800);
+    }
+    
+    function เทิร์นบอท() {
+      if (!สถานะเกม.เกมเริ่มแล้ว) return;
+      
+      const การ์ดโจมตี = สถานะเกม.มือบอท.filter(c => c.ประเภท === 'โจมตี');
+      
+      if (การ์ดโจมตี.length === 0) {
+        const การ์ดใดๆ = สถานะเกม.มือบอท[Math.floor(Math.random() * สถานะเกม.มือบอท.length)];
+        ประมวลผลการโจมตีของบอท(การ์ดใดๆ, 1000);
+        return;
+      }
+      
+      const การ์ด = การ์ดโจมตี[Math.floor(Math.random() * การ์ดโจมตี.length)];
+      ประมวลผลการโจมตีของบอท(การ์ด, การ์ด.พลัง);
+    }
+    
+    function ประมวลผลการโจมตีของบอท(การ์ด, พลัง) {
+      const ดัชนีการ์ด = สถานะเกม.มือบอท.findIndex(c => c.ไอดี === การ์ด.ไอดี);
+      
+      const องค์ประกอบการ์ดบอท = document.getElementById(`การ์ดบอท${ดัชนีการ์ด}`);
+      if (องค์ประกอบการ์ดบอท) {
+        องค์ประกอบการ์ดบอท.classList.add('พลิก');
+      }
+      
+      setTimeout(() => {
+        แอนิเมชันเล่นการ์ด('บอท', การ์ด, ดัชนีการ์ด);
+        
+        setTimeout(() => {
+          สถานะเกม.การ์ดโจมตีปัจจุบัน = { ...การ์ด, พลัง: พลัง };
+          สถานะเกม.มือบอท.splice(ดัชนีการ์ด, 1);
+          จั่วการ์ด('บอท');
+          
+          เพิ่มบันทึก(`🤖 บอทใช้ ${การ์ด.ชื่อ} โจมตี! (${พลัง})`);
+          
+          สถานะเกม.เทิร์นผู้เล่น = true;
+          สถานะเกม.กำลังโจมตี = false;
+          สถานะเกม.รอการป้องกัน = true;
+          อัปเดตUIเกม();
+        }, 800);
+      }, 500);
+    }
+    
+    function ป้องกันด้วยพลังชีวิต() {
+      if (!สถานะเกม.รอการป้องกัน || !สถานะเกม.การ์ดโจมตีปัจจุบัน) return;
+      
+      const ความเสียหาย = สถานะเกม.การ์ดโจมตีปัจจุบัน.พลัง;
+      สถานะเกม.พลังชีวิตผู้เล่น -= ความเสียหาย;
+      
+      เพิ่มบันทึก(`❤️ คุณรับด้วยพลังชีวิต! เสีย ${ความเสียหาย} HP`);
+      
+      document.getElementById('แถบพลังชีวิตผู้เล่น').parentElement.classList.add('แฟลชความเสียหาย');
+      setTimeout(() => {
+        document.getElementById('แถบพลังชีวิตผู้เล่น').parentElement.classList.remove('แฟลชความเสียหาย');
+      }, 500);
+      
+      จบการป้องกัน();
+    }
+    
+    function แสดงการ์ดป้องกัน() {
+      if (!สถานะเกม.รอการป้องกัน) return;
+      
+      const การ์ดป้องกัน = สถานะเกม.มือผู้เล่น.filter(c => c.ประเภท === 'ป้องกัน');
+      if (การ์ดป้องกัน.length === 0) {
+        แสดงโทสต์('ไม่มีการ์ดป้องกัน!', 'ผิดพลาด');
+        return;
+      }
+      
+      const กล่อง = document.getElementById('การ์ดผู้เล่น');
+      กล่อง.innerHTML = สถานะเกม.มือผู้เล่น.map((การ์ด, ดัชนี) => {
+        const เป็นการ์ดป้องกัน = การ์ด.ประเภท === 'ป้องกัน';
+        const คลาสการ์ด = การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี' : 'การ์ดป้องกัน เรืองแสง-ป้องกัน';
+        const คลาสความโปร่งใส = เป็นการ์ดป้องกัน ? '' : 'opacity-30';
+        const เนื้อหาภาพ = การ์ด.รูป ? 
+          `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+           <span class="text-lg md:text-2xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+          `<span class="text-lg md:text-2xl">${การ์ด.อีโมจิ}</span>`;
+        
+        return `
+          <div class="การ์ด w-16 h-24 md:w-20 md:h-28 ${คลาสความโปร่งใส}" 
+               onclick="${เป็นการ์ดป้องกัน ? `ใช้การ์ดป้องกัน(${ดัชนี})` : ''}"
+               title="${การ์ด.ชื่อ} - ${การ์ด.พลัง}">
+            <div class="การ์ด-ภายใน">
+              <div class="การ์ด-หน้า ${คลาสการ์ด} flex flex-col items-center justify-center p-1">
+                ${เนื้อหาภาพ}
+                <span class="text-white text-xs font-bold mt-1">${การ์ด.ชื่อ}</span>
+                <span class="text-yellow-300 text-xs font-bold">${การ์ด.พลัง}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      document.getElementById('คำแนะนำผู้เล่น').textContent = 'คลิกการ์ดป้องกันที่ต้องการใช้';
+    }
+    
+    function ใช้การ์ดป้องกัน(ดัชนี) {
+      const การ์ด = สถานะเกม.มือผู้เล่น[ดัชนี];
+      if (การ์ด.ประเภท !== 'ป้องกัน' || !สถานะเกม.รอการป้องกัน) return;
+      
+      const พลังโจมตี = สถานะเกม.การ์ดโจมตีปัจจุบัน.พลัง;
+      const พลังป้องกัน = การ์ด.พลัง;
+      const ความเสียหาย = Math.max(0, พลังโจมตี - พลังป้องกัน);
+      
+      แอนิเมชันเล่นการ์ด('ผู้เล่น', การ์ด, ดัชนี);
+      
+      setTimeout(() => {
+        สถานะเกม.มือผู้เล่น.splice(ดัชนี, 1);
+        จั่วการ์ด('ผู้เล่น');
+        
+        if (ความเสียหาย > 0) {
+          สถานะเกม.พลังชีวิตผู้เล่น -= ความเสียหาย;
+          เพิ่มบันทึก(`🛡️ ใช้ ${การ์ด.ชื่อ} ป้องกัน! (${พลังป้องกัน}) เสีย ${ความเสียหาย} HP`);
+          
+          document.getElementById('แถบพลังชีวิตผู้เล่น').parentElement.classList.add('แฟลชความเสียหาย');
+          setTimeout(() => {
+            document.getElementById('แถบพลังชีวิตผู้เล่น').parentElement.classList.remove('แฟลชความเสียหาย');
+          }, 500);
+        } else {
+          เพิ่มบันทึก(`🛡️ ใช้ ${การ์ด.ชื่อ} ป้องกันสำเร็จ! ไม่เสีย HP`);
+        }
+        
+        จบการป้องกัน();
+      }, 800);
+    }
+    
+    function จบการป้องกัน() {
+      สถานะเกม.รอการป้องกัน = false;
+      สถานะเกม.การ์ดโจมตีปัจจุบัน = null;
+      
+      อัปเดตการแสดงพลังชีวิต();
+      
+      if (ตรวจสอบจบเกม()) return;
+      
+      สถานะเกม.เทิร์นผู้เล่น = true;
+      สถานะเกม.กำลังโจมตี = true;
+      
+      ล้างพื้นที่ต่อสู้();
+      อัปเดตUIเกม();
+    }
+    
+    function บอทป้องกัน() {
+      if (!สถานะเกม.การ์ดโจมตีปัจจุบัน) return;
+      
+      const พลังโจมตี = สถานะเกม.การ์ดโจมตีปัจจุบัน.พลัง;
+      const การ์ดป้องกัน = สถานะเกม.มือบอท.filter(c => c.ประเภท === 'ป้องกัน');
+      
+      const ใช้การ์ดป้องกัน = การ์ดป้องกัน.length > 0 && Math.random() < 0.7;
+      
+      if (ใช้การ์ดป้องกัน && การ์ดป้องกัน.length > 0) {
+        const การ์ดป้องกันที่ดีที่สุด = การ์ดป้องกัน.reduce((ดีที่สุด, การ์ด) => 
+          การ์ด.พลัง > ดีที่สุด.พลัง ? การ์ด : ดีที่สุด, การ์ดป้องกัน[0]);
+        
+        const ดัชนีการ์ด = สถานะเกม.มือบอท.findIndex(c => c.ไอดี === การ์ดป้องกันที่ดีที่สุด.ไอดี);
+        
+        const องค์ประกอบการ์ดบอท = document.getElementById(`การ์ดบอท${ดัชนีการ์ด}`);
+        if (องค์ประกอบการ์ดบอท) {
+          องค์ประกอบการ์ดบอท.classList.add('พลิก');
+        }
+        
+        setTimeout(() => {
+          แอนิเมชันเล่นการ์ด('บอท', การ์ดป้องกันที่ดีที่สุด, ดัชนีการ์ด);
+          
+          setTimeout(() => {
+            const ความเสียหาย = Math.max(0, พลังโจมตี - การ์ดป้องกันที่ดีที่สุด.พลัง);
+            สถานะเกม.มือบอท.splice(ดัชนีการ์ด, 1);
+            จั่วการ์ด('บอท');
+            
+            if (ความเสียหาย > 0) {
+              สถานะเกม.พลังชีวิตบอท -= ความเสียหาย;
+              เพิ่มบันทึก(`🤖 บอทใช้ ${การ์ดป้องกันที่ดีที่สุด.ชื่อ} ป้องกัน! (${การ์ดป้องกันที่ดีที่สุด.พลัง}) เสีย ${ความเสียหาย} HP`);
+            } else {
+              เพิ่มบันทึก(`🤖 บอทใช้ ${การ์ดป้องกันที่ดีที่สุด.ชื่อ} ป้องกันสำเร็จ!`);
+            }
+            
+            document.getElementById('แถบพลังชีวิตบอท').parentElement.classList.add('แฟลชความเสียหาย');
+            setTimeout(() => {
+              document.getElementById('แถบพลังชีวิตบอท').parentElement.classList.remove('แฟลชความเสียหาย');
+            }, 500);
+            
+            จบการป้องกันของบอท();
+          }, 800);
+        }, 500);
+      } else {
+        สถานะเกม.พลังชีวิตบอท -= พลังโจมตี;
+        เพิ่มบันทึก(`🤖 บอทรับด้วยพลังชีวิต! เสีย ${พลังโจมตี} HP`);
+        
+        document.getElementById('แถบพลังชีวิตบอท').parentElement.classList.add('แฟลชความเสียหาย');
+        setTimeout(() => {
+          document.getElementById('แถบพลังชีวิตบอท').parentElement.classList.remove('แฟลชความเสียหาย');
+        }, 500);
+        
+        setTimeout(() => จบการป้องกันของบอท(), 500);
+      }
+    }
+    
+    function จบการป้องกันของบอท() {
+      สถานะเกม.การ์ดโจมตีปัจจุบัน = null;
+      
+      อัปเดตการแสดงพลังชีวิต();
+      
+      if (ตรวจสอบจบเกม()) return;
+      
+      สถานะเกม.เทิร์นผู้เล่น = false;
+      สถานะเกม.กำลังโจมตี = true;
+      
+      ล้างพื้นที่ต่อสู้();
+      อัปเดตUIเกม();
+      
+      setTimeout(() => เทิร์นบอท(), 1500);
+    }
+    
+    function จั่วการ์ด(ผู้เล่น) {
+      const เด็ค = ผู้เล่น === 'ผู้เล่น' ? สถานะเกม.เด็คผู้เล่น : สถานะเกม.เด็คบอท;
+      const มือ = ผู้เล่น === 'ผู้เล่น' ? สถานะเกม.มือผู้เล่น : สถานะเกม.มือบอท;
+      
+      if (เด็ค.length > 0) {
+        const การ์ดใหม่ = เด็ค.shift();
+        มือ.push(การ์ดใหม่);
+      }
+    }
+    
+    function แอนิเมชันเล่นการ์ด(ผู้เล่น, การ์ด, ดัชนี) {
+      const การ์ดต่อสู้ = document.getElementById(ผู้เล่น === 'ผู้เล่น' ? 'การ์ดต่อสู้ผู้เล่น' : 'การ์ดต่อสู้บอท');
+      const คลาสการ์ด = การ์ด.ประเภท === 'โจมตี' ? 'การ์ดโจมตี' : 'การ์ดป้องกัน';
+      const เนื้อหาภาพ = การ์ด.รูป ? 
+        `<img src="${การ์ด.รูป}" alt="${การ์ด.ชื่อ}" class="การ์ด-รูป" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+         <span class="text-2xl md:text-3xl" style="display:none;">${การ์ด.อีโมจิ}</span>` :
+        `<span class="text-2xl md:text-3xl">${การ์ด.อีโมจิ}</span>`;
+      
+      การ์ดต่อสู้.innerHTML = `
+        <div class="w-full h-full ${คลาสการ์ด} rounded-xl flex flex-col items-center justify-center p-2 แอนิเมชันต่อสู้">
+          ${เนื้อหาภาพ}
+          <span class="text-white text-xs font-bold mt-1 text-center">${การ์ด.ชื่อ}</span>
+          <span class="text-yellow-300 text-sm font-bold">${การ์ด.พลัง}</span>
+        </div>
+      `;
+    }
+    
+    function ล้างพื้นที่ต่อสู้() {
+      document.getElementById('การ์ดต่อสู้ผู้เล่น').innerHTML = '<span class="text-sm text-gray-500">คุณ</span>';
+      document.getElementById('การ์ดต่อสู้บอท').innerHTML = '<span class="text-sm text-gray-500">บอท</span>';
+    }
+    
+    function ตรวจสอบจบเกม() {
+      if (สถานะเกม.พลังชีวิตผู้เล่น <= 0) {
+        สถานะเกม.เกมเริ่มแล้ว = false;
+        แสดงผลลัพธ์(false);
+        return true;
+      }
+      if (สถานะเกม.พลังชีวิตบอท <= 0) {
+        สถานะเกม.เกมเริ่มแล้ว = false;
+        แสดงผลลัพธ์(true);
+        return true;
+      }
+      return false;
+    }
+    
+    function แสดงผลลัพธ์(ผู้เล่นชนะ) {
+      const โมดัล = document.getElementById('โมดัลผลลัพธ์');
+      const เนื้อหา = document.getElementById('เนื้อหาผลลัพธ์');
+      const อีโมจิ = document.getElementById('อีโมจิผลลัพธ์');
+      const ชื่อ = document.getElementById('ชื่อผลลัพธ์');
+      const ข้อความ = document.getElementById('ข้อความผลลัพธ์');
+      
+      if (ผู้เล่นชนะ) {
+        เนื้อหา.classList.remove('border-red-500');
+        เนื้อหา.classList.add('border-yellow-500');
+        อีโมจิ.textContent = '🏆';
+        ชื่อ.textContent = 'ชนะ!';
+        ชื่อ.className = 'text-3xl md:text-4xl font-bold text-yellow-400 mb-2';
+        ข้อความ.textContent = 'ยอดเยี่ยม! คุณเอาชนะบอทได้!';
+      } else {
+        เนื้อหา.classList.remove('border-yellow-500');
+        เนื้อหา.classList.add('border-red-500');
+        อีโมจิ.textContent = '😢';
+        ชื่อ.textContent = 'แพ้...';
+        ชื่อ.className = 'text-3xl md:text-4xl font-bold text-red-400 mb-2';
+        ข้อความ.textContent = 'เสียใจด้วย ลองใหม่อีกครั้งนะ!';
+      }
+      
+      โมดัล.classList.remove('hidden');
+    }
+    
+    function เล่นอีกครั้ง() {
+      document.getElementById('โมดัลผลลัพธ์').classList.add('hidden');
+      เริ่มเกม();
+    }
+    
+    function กลับเมนูจากผลลัพธ์() {
+      document.getElementById('โมดัลผลลัพธ์').classList.add('hidden');
+      กลับไปเมนู();
+    }
+    
+    function กลับไปเมนู() {
+      สถานะเกม.เกมเริ่มแล้ว = false;
+      document.getElementById('หน้าจอเกม').classList.add('hidden');
+      document.getElementById('เมนูหลัก').classList.remove('hidden');
+    }
+    
+    function เพิ่มบันทึก(ข้อความ) {
+      const บันทึก = document.getElementById('บันทึกเกม');
+      const รายการ = document.createElement('p');
+      รายการ.className = 'text-xs text-gray-300 เลื่อนเข้า';
+      รายการ.textContent = ข้อความ;
+      บันทึก.appendChild(รายการ);
+      บันทึก.scrollTop = บันทึก.scrollHeight;
+      
+      while (บันทึก.children.length > 10) {
+        บันทึก.removeChild(บันทึก.firstChild);
+      }
+    }
+    
+    function แสดงโทสต์(ข้อความ, ประเภท = 'ข้อมูล') {
+      const โทสต์ = document.createElement('div');
+      const สีพื้นหลัง = ประเภท === 'ผิดพลาด' ? 'bg-red-500' : ประเภท === 'สำเร็จ' ? 'bg-green-500' : 'bg-blue-500';
+      โทสต์.className = `fixed top-4 left-1/2 transform -translate-x-1/2 ${สีพื้นหลัง} text-white px-6 py-3 rounded-lg shadow-lg z-50 เลื่อนเข้า`;
+      โทสต์.textContent = ข้อความ;
+      document.body.appendChild(โทสต์);
+      
+      setTimeout(() => {
+        โทสต์.style.opacity = '0';
+        โทสต์.style.transition = 'opacity 0.3s';
+        setTimeout(() => โทสต์.remove(), 300);
+      }, 2000);
+    }
+    
+    function เปิดวิธีเล่น() {
+      document.getElementById('โมดัลวิธีเล่น').classList.remove('hidden');
+    }
+    
+    function ปิดวิธีเล่น() {
+      document.getElementById('โมดัลวิธีเล่น').classList.add('hidden');
+    }
+    
+    // เริ่มต้น
+    เริ่มต้นElementSdk();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c1dbc4910b68949',t:'MTc2OTA3MTExMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
